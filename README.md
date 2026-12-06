@@ -39,3 +39,12 @@ This is an early prototype. Crafting, enemies, health, hunger, audio and expande
 - Four terrain regions: grassland, forest, desert and snowy tundra.
 - Sand and snow can be selected, collected and placed from the expanded hotbar.
 - Biome name is shown in the HUD.
+
+
+## Version 0.4
+- Select Survival or Creative before entering the world.
+- Creative mode provides unlimited blocks and disables health and hunger damage.
+- Survival mode includes health, hunger, zombie attacks and respawning.
+- Original voxel-style cows, sheep, pigs and zombies roam the world.
+- Aim at a creature and use BREAK to remove it.
+- SAVE/LOAD also stores the selected mode and player stats.
