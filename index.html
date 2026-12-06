@@ -14,9 +14,10 @@
 <body>
   <div id="game-root">
     <div id="hud">
-      <div class="brand"><span class="cube-mark">▦</span><span>BLOCKWORLD <small>SURVIVAL · v0.3</small></span></div>
+      <div class="brand"><span class="cube-mark">▦</span><span>BLOCKWORLD <small>SURVIVAL · v0.4</small></span></div>
       <div id="status">GENERATING WORLD…</div>
       <div id="game-actions"><button id="save-game">SAVE</button><button id="load-game">LOAD</button></div>
+      <div id="player-stats">♥ 20 / 20   FOOD 20 / 20</div>
       <div id="crosshair"><i></i><b></b></div>
       <div id="hotbar" aria-label="Block selection">
         <button class="slot selected" data-block="grass"><span class="swatch grass"></span><small>1</small><em>Grass</em></button>
@@ -37,7 +38,8 @@
         <div class="start-card">
           <div class="eyebrow">YOUR WORLD IS WAITING</div>
           <h1>BLOCKWORLD<br><span>SURVIVAL</span></h1>
-          <p>Explore. Gather. Build your world, one block at a time.</p>
+          <p>Choose your way to play. Explore a living block world.</p>
+          <div class="mode-picker"><button class="mode-choice active" data-mode="survival"><strong>SURVIVAL</strong><small>Health, hunger and hostile mobs</small></button><button class="mode-choice" data-mode="creative"><strong>CREATIVE</strong><small>Unlimited blocks and no damage</small></button></div>
           <button id="start-button">ENTER WORLD</button>
           <small>Works on Android and PC · Best in landscape on mobile</small>
         </div>
