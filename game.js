@@ -49,13 +49,14 @@ const materials={
 };
 const cubeGeo = new THREE.BoxGeometry(1,1,1);
 const blocks = new Map();
+const blockMeshes=[];
 const key=(x,y,z)=>x+','+y+','+z;
 function addBlock(x,y,z,type){
  const id=key(x,y,z); if(blocks.has(id)) return;
  const mesh=new THREE.Mesh(cubeGeo,materials[type]||materials.dirt);
- mesh.position.set(x,y,z); mesh.userData={x,y,z,type}; scene.add(mesh); blocks.set(id,mesh);
+ mesh.position.set(x,y,z); mesh.userData={x,y,z,type}; scene.add(mesh); blocks.set(id,mesh); blockMeshes.push(mesh);
 }
-function removeBlock(mesh){const p=mesh.userData;blocks.delete(key(p.x,p.y,p.z));scene.remove(mesh)}
+function removeBlock(mesh){const p=mesh.userData;blocks.delete(key(p.x,p.y,p.z));const i=blockMeshes.indexOf(mesh);if(i>=0)blockMeshes.splice(i,1);scene.remove(mesh)}
 function biomeAt(x,z){
  if(x < -5) return 'DESERT';
  if(x > 5) return 'SNOWY TUNDRA';
@@ -77,6 +78,8 @@ for(let x=-13;x<=13;x++) for(let z=-13;z<=13;z++){
    if(Math.abs(dx)+Math.abs(dz)+(dy===4?1:0)<5 && !(dx===0&&dz===0&&dy<4)) addBlock(x+dx,h+dy,z+dz,'leaves');
  }
 }
+// Mesh registries are declared before any creatures are spawned.
+const mobMeshes=[];const mobs=[];
 // Simple original voxel-style creatures (not copied game models).
 const mobMaterials={
  cow:new THREE.MeshLambertMaterial({color:0xf0eee4}),
@@ -168,7 +171,6 @@ camera.position.copy(player.pos);
 const raycaster=new THREE.Raycaster(); raycaster.far=6;
 let selected='grass',locked=false,started=false,gameMode='survival';
 let health=20,hunger=20,meat=3,damageClock=0;
-const mobMeshes=[];const mobs=[];
 const inventory={grass:20,dirt:20,stone:20,wood:10,leaves:10,sand:20,snow:20};
 const inventoryNames=['grass','dirt','stone','wood','leaves','sand','snow'];
 function updateInventory(){
@@ -190,13 +192,20 @@ function loadGame(){
   const raw=localStorage.getItem('blockworld-survival-save-v02');
   if(!raw){toast('No saved world found');return}
   const data=JSON.parse(raw);
-  if(!Array.isArray(data.blocks)||!data.inventory||!data.player)throw new Error('Invalid save');
+  if(!Array.isArray(data.blocks)||data.blocks.length>10000||!data.inventory||typeof data.inventory!=='object'||!data.player)throw new Error('Invalid save');
+  const allowedTypes=new Set(['grass','dirt','stone','wood','leaves','sand','snow','bedrock']);
+  for(const b of data.blocks){if(!b||![b.x,b.y,b.z].every(Number.isFinite)||Math.abs(b.x)>100||Math.abs(b.y)>100||Math.abs(b.z)>100||!allowedTypes.has(b.type))throw new Error('Invalid block data')}
+  if(![data.player.x,data.player.y,data.player.z].every(Number.isFinite)||![data.player.yaw,data.player.pitch].every(Number.isFinite))throw new Error('Invalid player data');
   for(const mesh of blocks.values())scene.remove(mesh);
-  blocks.clear();
+  blocks.clear();blockMeshes.length=0;
   for(const b of data.blocks)addBlock(b.x,b.y,b.z,b.type);
-  for(const type of inventoryNames)inventory[type]=Math.max(0,Number(data.inventory[type])||0);
-  gameMode=data.mode==='creative'?'creative':'survival';health=Math.max(0,Math.min(20,Number(data.health)||20));hunger=Math.max(0,Math.min(20,Number(data.hunger)||20));meat=Math.max(0,Number(data.meat)||0);updateModeUI();
-  player.pos.set(data.player.x,data.player.y,data.player.z);
+  for(const type of inventoryNames){const n=Number(data.inventory[type]);inventory[type]=Number.isFinite(n)?Math.max(0,Math.min(999,n)):0}
+  gameMode=data.mode==='creative'?'creative':'survival';
+  const savedHealth=Number(data.health),savedHunger=Number(data.hunger),savedMeat=Number(data.meat);
+  health=Number.isFinite(savedHealth)?Math.max(0,Math.min(20,savedHealth)):20;
+  hunger=Number.isFinite(savedHunger)?Math.max(0,Math.min(20,savedHunger)):20;
+  meat=Number.isFinite(savedMeat)?Math.max(0,Math.min(99,savedMeat)):0;updateModeUI();
+  player.pos.set(Math.max(-100,Math.min(100,data.player.x)),Math.max(-100,Math.min(100,data.player.y)),Math.max(-100,Math.min(100,data.player.z)));
   player.yaw=data.player.yaw||0;player.pitch=data.player.pitch||0;player.vel.set(0,0,0);
   updateInventory();updateCamera();toast('Saved world loaded');
  }catch(e){toast('Save file could not be loaded')}
@@ -206,7 +215,7 @@ const isMobile=()=>matchMedia('(pointer: coarse)').matches;
 const move={forward:false,back:false,left:false,right:false};
 let touchLook=null;
 function updateCamera(){camera.position.copy(player.pos);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch}
-function targetBlock(){raycaster.setFromCamera(new THREE.Vector2(0,0),camera);const hits=raycaster.intersectObjects([...blocks.values()],false);return hits[0]||null}
+function targetBlock(){raycaster.setFromCamera(new THREE.Vector2(0,0),camera);const hits=raycaster.intersectObjects(blockMeshes,false);return hits[0]||null}
 function breakBlock(){
  const mobHit=targetMob(),hit=targetBlock();
  if(mobHit&&(!hit||mobHit.distance<hit.distance)){const defeated=mobHit.mob.type;removeMob(mobHit.mob);if(gameMode==='survival'&&defeated!=='zombie'){meat+=2;toast(defeated.toUpperCase()+' defeated · +2 MEAT')}else toast(defeated.toUpperCase()+' defeated');updateStats();return}
