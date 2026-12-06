@@ -16,12 +16,12 @@ A first-person voxel building and survival prototype for Android and PC.
 https://leparadiseofficial.github.io/-blockworld-survival/
 
 ## Controls
-**PC:** WASD or arrow keys to move, Space to jump, Shift to run, mouse to look, left click to break, right click to place, keys 1–5 to select blocks.
+**PC:** WASD or arrow keys to move, Space to jump, Shift to run, mouse to look, left click to break, right click to place, keys 1–7 to select blocks, F to eat food.
 
-**Android:** Use the directional buttons to move, drag the middle of the screen to look, and use Jump, Break and Place. Select blocks from the hotbar.
+**Android:** Use the directional buttons to move, drag the middle of the screen to look, and use Jump, Break, Place and Eat. Select blocks from the hotbar.
 
 ## Saving
-Tap **SAVE** to store the current world in this browser on this device. Tap **LOAD** to restore it. Browser storage is local to the device/browser; clearing site data or using another browser/device may remove or hide the save.
+Tap **SAVE** to store the current world in this browser on this device. Tap **LOAD** to restore it, including the selected mode and survival stats. Browser storage is local to the device/browser; clearing site data or using another browser/device may remove or hide the save.
 
 ## Run / publish with GitHub Pages
 The repository uses GitHub Pages from the `main` branch and root folder. Three.js is loaded from a CDN, so an internet connection is required.
@@ -48,3 +48,5 @@ This is an early prototype. Crafting, enemies, health, hunger, audio and expande
 - Original voxel-style cows, sheep, pigs and zombies roam the world.
 - Aim at a creature and use BREAK to remove it.
 - SAVE/LOAD also stores the selected mode and player stats.
+
+Survival animals can be defeated with **Break** to collect meat. Eat with **F** on PC or the **EAT** button on mobile. Zombies chase and damage the player in Survival mode. Creative mode gives unlimited block placement and prevents health/hunger damage.
