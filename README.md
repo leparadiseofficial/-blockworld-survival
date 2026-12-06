@@ -2,35 +2,33 @@
 
 A first-person voxel building and survival prototype for Android and PC.
 
-## Version 0.1 includes
-- Small procedurally shaped block world
-- First-person camera and movement
-- Jumping and running
-- Break and place blocks
-- Grass, dirt, stone, wood and leaves
+## Version 0.2
+- Small voxel world with grass, dirt, stone, wood and leaves
+- First-person movement, looking, jumping and running
+- Break blocks to collect them
+- Place blocks using your collected inventory
+- Five selectable block types with live item counts
+- Save and load your world on the same device/browser
 - PC keyboard and mouse controls
-- Android touch movement, look, jump, break and place controls
-- Responsive game interface
+- Android touch controls
 
-## Run the game
-The game uses Three.js from a CDN, so an internet connection is required when loading it.
-
-### GitHub Pages
-1. Open the repository **Settings**.
-2. Choose **Pages** from the left menu.
-3. Under **Build and deployment**, select **Deploy from a branch**.
-4. Choose branch **main** and folder **/(root)**, then save.
-5. Wait for GitHub Pages to publish the site. The game link will be:
-   https://leparadiseofficial.github.io/-blockworld-survival/
+## Play online
+https://leparadiseofficial.github.io/-blockworld-survival/
 
 ## Controls
 **PC:** WASD or arrow keys to move, Space to jump, Shift to run, mouse to look, left click to break, right click to place, keys 1–5 to select blocks.
 
-**Android:** Use the on-screen directional buttons to move, drag the middle of the screen to look, and use the Jump, Break and Place buttons. Select blocks from the hotbar.
+**Android:** Use the directional buttons to move, drag the middle of the screen to look, and use Jump, Break and Place. Select blocks from the hotbar.
+
+## Saving
+Tap **SAVE** to store the current world in this browser on this device. Tap **LOAD** to restore it. Browser storage is local to the device/browser; clearing site data or using another browser/device may remove or hide the save.
+
+## Run / publish with GitHub Pages
+The repository uses GitHub Pages from the `main` branch and root folder. Three.js is loaded from a CDN, so an internet connection is required.
 
 ## Project files
 - `index.html` — game page and interface
 - `style.css` — HUD and mobile layout
 - `game.js` — Three.js world and gameplay
 
-This is an early playable prototype. More survival systems, inventory, crafting, saving and larger worlds can be added in future versions.
+This is an early prototype. Crafting, enemies, health, hunger, audio and expanded world generation are planned for future versions.
