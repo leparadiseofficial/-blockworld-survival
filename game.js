@@ -13,13 +13,39 @@ document.getElementById('game-root').prepend(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd9edff,0x63784a,2));
 const sun = new THREE.DirectionalLight(0xfff2d2,2.1); sun.position.set(-12,24,10); scene.add(sun);
 
-const materials = {
- grass:new THREE.MeshLambertMaterial({color:0x68a943}),
- dirt:new THREE.MeshLambertMaterial({color:0x95623c}),
- stone:new THREE.MeshLambertMaterial({color:0x858b8c}),
- wood:new THREE.MeshLambertMaterial({color:0x9b6b3d}),
- leaves:new THREE.MeshLambertMaterial({color:0x347b39}),
- bedrock:new THREE.MeshLambertMaterial({color:0x41484a})
+function pixelTexture(base, colors, seed=1, style='noise'){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=32;
+ const ctx=canvas.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,32,32);
+ let n=seed>>>0;const rand=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296};
+ for(let i=0;i<150;i++){
+  const c=colors[Math.floor(rand()*colors.length)];ctx.globalAlpha=.25+rand()*.55;ctx.fillStyle=c;
+  const x=Math.floor(rand()*32),y=Math.floor(rand()*32);
+  if(style==='grain'){ctx.fillRect(x,y,1+Math.floor(rand()*3),1+Math.floor(rand()*8))}
+  else if(style==='leaf'){ctx.fillRect(x,y,2+Math.floor(rand()*4),2+Math.floor(rand()*4))}
+  else ctx.fillRect(x,y,1+Math.floor(rand()*3),1+Math.floor(rand()*3));
+ }
+ ctx.globalAlpha=1;
+ const tex=new THREE.CanvasTexture(canvas);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestMipmapNearestFilter;tex.colorSpace=THREE.SRGBColorSpace;return tex;
+}
+const tex={
+ grassTop:pixelTexture('#65a83c',['#83c94c','#477d2d','#a0d45b'],11),
+ grassSide:pixelTexture('#805333',['#65a83c','#9a6a40','#60412c'],12),
+ dirt:pixelTexture('#805333',['#a06a40','#69452e','#b17a4a'],13),
+ stone:pixelTexture('#858b8d',['#aeb3b3','#646b6d','#747a7b'],14),
+ wood:pixelTexture('#946037',['#c08a50','#704526','#ad7844'],15,'grain'),
+ woodTop:pixelTexture('#b58a56',['#79502e','#d0a46c'],16),
+ leaves:pixelTexture('#347b39',['#5ba642','#1e5d32','#83b94b'],17,'leaf'),
+ sand:pixelTexture('#d9c17c',['#f0dda0','#bca66a','#e8d18d'],18),
+ snow:pixelTexture('#e9f4f7',['#ffffff','#c9e1e9','#d7e9ed'],19),
+ bedrock:pixelTexture('#41484a',['#687174','#252c2e'],20)
+};
+const mat=(map,extra={})=>new THREE.MeshLambertMaterial({map,...extra});
+const materials={
+ grass:[mat(tex.grassSide),mat(tex.grassSide),mat(tex.grassTop),mat(tex.dirt),mat(tex.grassSide),mat(tex.grassSide)],
+ dirt:mat(tex.dirt),stone:mat(tex.stone),
+ wood:[mat(tex.wood),mat(tex.wood),mat(tex.woodTop),mat(tex.woodTop),mat(tex.wood),mat(tex.wood)],
+ leaves:mat(tex.leaves,{transparent:true,alphaTest:.18}),
+ sand:mat(tex.sand),snow:mat(tex.snow),bedrock:mat(tex.bedrock)
 };
 const cubeGeo = new THREE.BoxGeometry(1,1,1);
 const blocks = new Map();
@@ -30,11 +56,22 @@ function addBlock(x,y,z,type){
  mesh.position.set(x,y,z); mesh.userData={x,y,z,type}; scene.add(mesh); blocks.set(id,mesh);
 }
 function removeBlock(mesh){const p=mesh.userData;blocks.delete(key(p.x,p.y,p.z));scene.remove(mesh)}
+function biomeAt(x,z){
+ if(x < -5) return 'DESERT';
+ if(x > 5) return 'SNOWY TUNDRA';
+ if(z < -5) return 'FOREST';
+ return 'GRASSLAND';
+}
 function heightAt(x,z){return Math.floor(1.3+Math.sin(x*.31)*1.15+Math.cos(z*.27)*.9+Math.sin((x+z)*.18)*.65)}
 for(let x=-13;x<=13;x++) for(let z=-13;z<=13;z++){
- const h=heightAt(x,z);
- for(let y=-2;y<=h;y++) addBlock(x,y,z,y===-2?'bedrock':y===h?'grass':y>h-3?'dirt':'stone');
- if(h>0 && (Math.abs(x*7+z*13)%37===0) && Math.hypot(x,z)>4){
+ const h=heightAt(x,z),biome=biomeAt(x,z);
+ const surface=biome==='DESERT'?'sand':biome==='SNOWY TUNDRA'?'snow':'grass';
+ for(let y=-2;y<=h;y++){
+  let type=y===-2?'bedrock':y===h?surface:y>h-3?(biome==='DESERT'?'sand':'dirt'):'stone';
+  addBlock(x,y,z,type);
+ }
+ const treeChance=Math.abs(x*7+z*13)%23===0;
+ if((biome==='FOREST'||biome==='GRASSLAND')&&h>0&&treeChance&&Math.hypot(x,z)>4){
   for(let y=1;y<=3;y++) addBlock(x,h+y,z,'wood');
   for(let dx=-2;dx<=2;dx++) for(let dz=-2;dz<=2;dz++) for(let dy=2;dy<=4;dy++)
    if(Math.abs(dx)+Math.abs(dz)+(dy===4?1:0)<5 && !(dx===0&&dz===0&&dy<4)) addBlock(x+dx,h+dy,z+dz,'leaves');
@@ -47,8 +84,8 @@ const player={pos:new THREE.Vector3(0,5,7),vel:new THREE.Vector3(),yaw:0,pitch:0
 camera.position.copy(player.pos);
 const raycaster=new THREE.Raycaster(); raycaster.far=6;
 let selected='grass',locked=false,started=false;
-const inventory={grass:20,dirt:20,stone:20,wood:10,leaves:10};
-const inventoryNames=['grass','dirt','stone','wood','leaves'];
+const inventory={grass:20,dirt:20,stone:20,wood:10,leaves:10,sand:20,snow:20};
+const inventoryNames=['grass','dirt','stone','wood','leaves','sand','snow'];
 function updateInventory(){
  document.querySelectorAll('.slot').forEach(b=>{
   let count=b.querySelector('.count');
@@ -107,7 +144,7 @@ document.querySelectorAll('.slot').forEach(b=>b.addEventListener('click',()=>sel
 document.getElementById('save-game').addEventListener('click',saveGame);
 document.getElementById('load-game').addEventListener('click',loadGame);
 updateInventory();
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(/^Digit[1-5]$/.test(e.code))selectBlock(['grass','dirt','stone','wood','leaves'][Number(e.code.slice(-1))-1]);});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(/^Digit[1-5]$/.test(e.code))selectBlock(['grass','dirt','stone','wood','leaves','sand','snow'][Number(e.code.slice(-1))-1]);});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 document.addEventListener('contextmenu',e=>e.preventDefault());
 renderer.domElement.addEventListener('click',()=>{if(started&&!isMobile()&&!locked)renderer.domElement.requestPointerLock?.()});
@@ -148,7 +185,7 @@ function update(dt){
  if(player.pos.y<floor){player.pos.y=floor;player.vel.y=0;player.onGround=true}
  if(player.pos.y<-8){player.pos.set(0,6,7);player.vel.set(0,0,0);toast('Back to the starting area')}
  updateCamera();
- const hit=targetBlock();document.getElementById('status').textContent=hit?'TARGET: '+hit.object.userData.type.toUpperCase():'WORLD: '+Math.round(player.pos.x)+', '+Math.round(player.pos.z);
+ const hit=targetBlock();document.getElementById('status').textContent=hit?'TARGET: '+hit.object.userData.type.toUpperCase()+' · '+biomeAt(Math.round(player.pos.x),Math.round(player.pos.z)):'BIOME: '+biomeAt(Math.round(player.pos.x),Math.round(player.pos.z));
 }
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.04);last=now;update(dt);renderer.render(scene,camera)}
