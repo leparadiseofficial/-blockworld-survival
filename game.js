@@ -47,17 +47,66 @@ const player={pos:new THREE.Vector3(0,5,7),vel:new THREE.Vector3(),yaw:0,pitch:0
 camera.position.copy(player.pos);
 const raycaster=new THREE.Raycaster(); raycaster.far=6;
 let selected='grass',locked=false,started=false;
+const inventory={grass:20,dirt:20,stone:20,wood:10,leaves:10};
+const inventoryNames=['grass','dirt','stone','wood','leaves'];
+function updateInventory(){
+ document.querySelectorAll('.slot').forEach(b=>{
+  let count=b.querySelector('.count');
+  if(!count){count=document.createElement('span');count.className='count';b.appendChild(count)}
+  count.textContent=inventory[b.dataset.block]??0;
+ });
+}
+function saveGame(){
+ try{
+  const data={blocks:[...blocks.values()].map(m=>m.userData),inventory,player:{x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:player.yaw,pitch:player.pitch}};
+  localStorage.setItem('blockworld-survival-save-v02',JSON.stringify(data));
+  toast('World saved on this device');
+ }catch(e){toast('Could not save on this device')}
+}
+function loadGame(){
+ try{
+  const raw=localStorage.getItem('blockworld-survival-save-v02');
+  if(!raw){toast('No saved world found');return}
+  const data=JSON.parse(raw);
+  if(!Array.isArray(data.blocks)||!data.inventory||!data.player)throw new Error('Invalid save');
+  for(const mesh of blocks.values())scene.remove(mesh);
+  blocks.clear();
+  for(const b of data.blocks)addBlock(b.x,b.y,b.z,b.type);
+  for(const type of inventoryNames)inventory[type]=Math.max(0,Number(data.inventory[type])||0);
+  player.pos.set(data.player.x,data.player.y,data.player.z);
+  player.yaw=data.player.yaw||0;player.pitch=data.player.pitch||0;player.vel.set(0,0,0);
+  updateInventory();updateCamera();toast('Saved world loaded');
+ }catch(e){toast('Save file could not be loaded')}
+}
 const keys={};
 const isMobile=()=>matchMedia('(pointer: coarse)').matches;
 const move={forward:false,back:false,left:false,right:false};
 let touchLook=null;
 function updateCamera(){camera.position.copy(player.pos);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch}
 function targetBlock(){raycaster.setFromCamera(new THREE.Vector2(0,0),camera);const hits=raycaster.intersectObjects([...blocks.values()],false);return hits[0]||null}
-function breakBlock(){const hit=targetBlock();if(hit && hit.object.userData.type!=='bedrock'){removeBlock(hit.object);toast('Block broken')}}
-function placeBlock(){const hit=targetBlock();if(!hit)return;const n=hit.face.normal;const p=hit.object.userData;const x=p.x+Math.round(n.x),y=p.y+Math.round(n.y),z=p.z+Math.round(n.z);if(Math.abs(x-player.pos.x)<.8&&Math.abs(z-player.pos.z)<.8&&Math.abs(y-player.pos.y)<1.7)return;addBlock(x,y,z,selected)}
+function breakBlock(){
+ const hit=targetBlock();
+ if(hit && hit.object.userData.type!=='bedrock'){
+  const type=hit.object.userData.type;
+  if(inventory[type]!==undefined)inventory[type]=Math.min(99,inventory[type]+1);
+  removeBlock(hit.object);updateInventory();toast('Collected '+type);
+ }
+}
+function placeBlock(){
+ const hit=targetBlock();if(!hit)return;
+ if(inventory[selected]<1){toast('No '+selected+' blocks left');return}
+ const n=hit.face.normal,p=hit.object.userData;
+ const x=p.x+Math.round(n.x),y=p.y+Math.round(n.y),z=p.z+Math.round(n.z);
+ if(Math.abs(x-player.pos.x)<.8&&Math.abs(z-player.pos.z)<.8&&Math.abs(y-player.pos.y)<1.7)return;
+ if(blocks.has(key(x,y,z)))return;
+ addBlock(x,y,z,selected);inventory[selected]--;updateInventory();
+}
 function toast(s){const el=document.getElementById('toast');el.textContent=s;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,1000)}
 function selectBlock(name){selected=name;document.querySelectorAll('.slot').forEach(b=>b.classList.toggle('selected',b.dataset.block===name));}
 document.querySelectorAll('.slot').forEach(b=>b.addEventListener('click',()=>selectBlock(b.dataset.block)));
+document.getElementById('save-game').addEventListener('click',saveGame);
+document.getElementById('load-game').addEventListener('click',loadGame);
+updateInventory();
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(/^Digit[1-5]$/.test(e.code))selectBlock(['grass','dirt','stone','wood','leaves'][Number(e.code.slice(-1))-1]);});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 document.addEventListener('contextmenu',e=>e.preventDefault());
@@ -79,7 +128,7 @@ renderer.domElement.addEventListener('pointercancel',()=>touchLook=null);
 document.getElementById('start-button').addEventListener('click',()=>{
  started=true;document.getElementById('start-screen').style.display='none';
  if(!isMobile())renderer.domElement.requestPointerLock?.();
- toast('Welcome! Explore your world.');
+ toast('Welcome! Collect blocks and build.');
 });
 function update(dt){
  if(!started)return;
