@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#18251c">
+  <meta name="description" content="BLOCKWORLD: SURVIVAL — a first-person voxel building and survival game.">
+  <title>BLOCKWORLD: SURVIVAL</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+  </script>
+</head>
+<body>
+  <div id="game-root">
+    <div id="hud">
+      <div class="brand"><span class="cube-mark">▦</span><span>BLOCKWORLD <small>SURVIVAL · v0.1</small></span></div>
+      <div id="status">GENERATING WORLD…</div>
+      <div id="crosshair"><i></i><b></b></div>
+      <div id="hotbar" aria-label="Block selection">
+        <button class="slot selected" data-block="grass"><span class="swatch grass"></span><small>1</small><em>Grass</em></button>
+        <button class="slot" data-block="dirt"><span class="swatch dirt"></span><small>2</small><em>Dirt</em></button>
+        <button class="slot" data-block="stone"><span class="swatch stone"></span><small>3</small><em>Stone</em></button>
+        <button class="slot" data-block="wood"><span class="swatch wood"></span><small>4</small><em>Wood</em></button>
+        <button class="slot" data-block="leaves"><span class="swatch leaves"></span><small>5</small><em>Leaves</em></button>
+      </div>
+      <div id="help">PC: WASD move · SPACE jump · SHIFT run · Left click break · Right click place · 1–5 select</div>
+      <div id="mobile-controls">
+        <div id="move-pad"><button id="forward">▲</button><div><button id="left">◀</button><button id="back">▼</button><button id="right">▶</button></div></div>
+        <div id="look-hint">DRAG TO LOOK</div>
+        <div id="action-pad"><button id="jump">JUMP</button><button id="break">BREAK</button><button id="place">PLACE</button></div>
+      </div>
+      <div id="start-screen">
+        <div class="start-card">
+          <div class="eyebrow">YOUR WORLD IS WAITING</div>
+          <h1>BLOCKWORLD<br><span>SURVIVAL</span></h1>
+          <p>Explore. Gather. Build your world, one block at a time.</p>
+          <button id="start-button">ENTER WORLD</button>
+          <small>Works on Android and PC · Best in landscape on mobile</small>
+        </div>
+      </div>
+      <div id="toast"></div>
+    </div>
+  </div>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
