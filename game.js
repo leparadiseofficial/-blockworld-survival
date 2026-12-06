@@ -155,9 +155,10 @@ function updateMobs(dt){
  }else{health=20;hunger=20}
  updateStats();
 }
+function eatFood(){if(gameMode!=='survival')return;if(meat<1){toast('No meat. Defeat an animal first.');return}if(hunger>=20){toast('Hunger is already full');return}meat--;hunger=Math.min(20,hunger+6);updateStats();toast('Ate food · hunger restored')}
 function updateStats(){
  const el=document.getElementById('player-stats');
- if(el)el.textContent=gameMode==='creative'?'CREATIVE · UNLIMITED BLOCKS':'♥ '+Math.ceil(health)+' / 20   FOOD '+Math.ceil(hunger)+' / 20';
+ if(el)el.textContent=gameMode==='creative'?'CREATIVE · UNLIMITED BLOCKS':'♥ '+Math.ceil(health)+' / 20   FOOD '+Math.ceil(hunger)+' / 20   MEAT '+meat;
 }
 const groundPlane = new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshLambertMaterial({color:0x7da9bd}));
 groundPlane.rotation.x=-Math.PI/2;groundPlane.position.y=-3;scene.add(groundPlane);
@@ -166,7 +167,7 @@ const player={pos:new THREE.Vector3(0,5,7),vel:new THREE.Vector3(),yaw:0,pitch:0
 camera.position.copy(player.pos);
 const raycaster=new THREE.Raycaster(); raycaster.far=6;
 let selected='grass',locked=false,started=false,gameMode='survival';
-let health=20,hunger=20,damageClock=0,hungerClock=0;
+let health=20,hunger=20,meat=3,damageClock=0;
 const mobMeshes=[];const mobs=[];
 const inventory={grass:20,dirt:20,stone:20,wood:10,leaves:10,sand:20,snow:20};
 const inventoryNames=['grass','dirt','stone','wood','leaves','sand','snow'];
@@ -179,7 +180,7 @@ function updateInventory(){
 }
 function saveGame(){
  try{
-  const data={blocks:[...blocks.values()].map(m=>m.userData),inventory,mode:gameMode,health,hunger,player:{x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:player.yaw,pitch:player.pitch}};
+  const data={blocks:[...blocks.values()].map(m=>m.userData),inventory,mode:gameMode,health,hunger,meat,player:{x:player.pos.x,y:player.pos.y,z:player.pos.z,yaw:player.yaw,pitch:player.pitch}};
   localStorage.setItem('blockworld-survival-save-v02',JSON.stringify(data));
   toast('World saved on this device');
  }catch(e){toast('Could not save on this device')}
@@ -194,7 +195,7 @@ function loadGame(){
   blocks.clear();
   for(const b of data.blocks)addBlock(b.x,b.y,b.z,b.type);
   for(const type of inventoryNames)inventory[type]=Math.max(0,Number(data.inventory[type])||0);
-  gameMode=data.mode==='creative'?'creative':'survival';health=Math.max(0,Math.min(20,Number(data.health)||20));hunger=Math.max(0,Math.min(20,Number(data.hunger)||20));updateModeUI();
+  gameMode=data.mode==='creative'?'creative':'survival';health=Math.max(0,Math.min(20,Number(data.health)||20));hunger=Math.max(0,Math.min(20,Number(data.hunger)||20));meat=Math.max(0,Number(data.meat)||0);updateModeUI();
   player.pos.set(data.player.x,data.player.y,data.player.z);
   player.yaw=data.player.yaw||0;player.pitch=data.player.pitch||0;player.vel.set(0,0,0);
   updateInventory();updateCamera();toast('Saved world loaded');
@@ -208,7 +209,7 @@ function updateCamera(){camera.position.copy(player.pos);camera.rotation.order='
 function targetBlock(){raycaster.setFromCamera(new THREE.Vector2(0,0),camera);const hits=raycaster.intersectObjects([...blocks.values()],false);return hits[0]||null}
 function breakBlock(){
  const mobHit=targetMob(),hit=targetBlock();
- if(mobHit&&(!hit||mobHit.distance<hit.distance)){removeMob(mobHit.mob);toast(mobHit.mob.type.toUpperCase()+' defeated');return}
+ if(mobHit&&(!hit||mobHit.distance<hit.distance)){const defeated=mobHit.mob.type;removeMob(mobHit.mob);if(gameMode==='survival'&&defeated!=='zombie'){meat+=2;toast(defeated.toUpperCase()+' defeated · +2 MEAT')}else toast(defeated.toUpperCase()+' defeated');updateStats();return}
  if(hit && hit.object.userData.type!=='bedrock'){
   const type=hit.object.userData.type;
   if(gameMode==='survival'&&inventory[type]!==undefined)inventory[type]=Math.min(99,inventory[type]+1);
@@ -234,6 +235,7 @@ document.getElementById('load-game').addEventListener('click',loadGame);
 updateInventory();
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(/^Digit[1-7]$/.test(e.code))selectBlock(['grass','dirt','stone','wood','leaves','sand','snow'][Number(e.code.slice(-1))-1]);});
 document.addEventListener('keyup',e=>keys[e.code]=false);
+document.addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat)eatFood()});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 renderer.domElement.addEventListener('click',()=>{if(started&&!isMobile()&&!locked)renderer.domElement.requestPointerLock?.()});
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
@@ -245,6 +247,7 @@ bindHold('forward','forward');bindHold('back','back');bindHold('left','left');bi
 document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();if(player.onGround)player.vel.y=7});
 document.getElementById('break').addEventListener('pointerdown',e=>{e.preventDefault();breakBlock()});
 document.getElementById('place').addEventListener('pointerdown',e=>{e.preventDefault();placeBlock()});
+document.getElementById('eat').addEventListener('pointerdown',e=>{e.preventDefault();eatFood()});
 renderer.domElement.addEventListener('pointerdown',e=>{if(!started||!isMobile()||e.clientX<innerWidth*.32||e.clientX>innerWidth*.7)return;touchLook={x:e.clientX,y:e.clientY}});
 renderer.domElement.addEventListener('pointermove',e=>{if(touchLook&&isMobile()){player.yaw-=(e.clientX-touchLook.x)*.006;player.pitch-=(e.clientY-touchLook.y)*.006;player.pitch=Math.max(-1.45,Math.min(1.45,player.pitch));touchLook={x:e.clientX,y:e.clientY}}});
 renderer.domElement.addEventListener('pointerup',()=>touchLook=null);
