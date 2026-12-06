@@ -50,3 +50,14 @@ This is an early prototype. Crafting, enemies, health, hunger, audio and expande
 - SAVE/LOAD also stores the selected mode and player stats.
 
 Survival animals can be defeated with **Break** to collect meat. Eat with **F** on PC or the **EAT** button on mobile. Zombies chase and damage the player in Survival mode. Creative mode gives unlimited block placement and prevents health/hunger damage.
+
+
+## Version 0.5 — stability and basic hardening
+- Fixed a startup-order bug where creature registries were referenced before initialization.
+- Reuses a block-mesh registry during aiming instead of allocating a new array every frame.
+- Validates saved-world data and limits block count and coordinates before loading.
+- Adds a browser Content Security Policy and a no-referrer policy.
+- Adds a GitHub Actions JavaScript syntax check.
+
+## Security notes
+This is a static GitHub Pages game. It has no server-side accounts, multiplayer service, or central player database. Save files are stored in local browser storage and are not encrypted or protected from someone who can access the same browser profile. Do not store passwords, payment details, private personal information, or API keys in this game or its repository. A browser Content Security Policy is a useful defence-in-depth measure, not a firewall and not a guarantee against hacking. Repository owners should enable two-factor authentication, keep access limited to trusted collaborators, and protect the main branch with pull-request review where available.
