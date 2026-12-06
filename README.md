@@ -32,3 +32,10 @@ The repository uses GitHub Pages from the `main` branch and root folder. Three.j
 - `game.js` — Three.js world and gameplay
 
 This is an early prototype. Crafting, enemies, health, hunger, audio and expanded world generation are planned for future versions.
+
+
+## Version 0.3
+- Procedural pixel textures for grass, dirt, stone, wood, leaves, sand, snow and bedrock.
+- Four terrain regions: grassland, forest, desert and snowy tundra.
+- Sand and snow can be selected, collected and placed from the expanded hotbar.
+- Biome name is shown in the HUD.
